@@ -84,7 +84,7 @@ queued ──► planning ──► building ──► reviewing ──► appro
 7. **failed** — backend error, timeout, invalid workspace, or review budget exhausted without approval.
 8. **cancelled** — user aborted the job; the active child process is killed.
 
-`maxReviewRounds` counts review cycles, not individual reviewer calls. With `maxReviewRounds: 2`, the flow can be build → review → build → review → build → review, where the final review must approve.
+`maxReviewRounds` counts review cycles, not individual reviewer calls. With `maxReviewRounds: 2`, the flow is build → review → (if needed) build → review, where the final review must approve.
 
 ### Concurrency
 
