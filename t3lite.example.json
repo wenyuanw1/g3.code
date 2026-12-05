@@ -1,0 +1,31 @@
+{
+  "dataDir": ".t3lite",
+  "workspaceRoots": ["."],
+  "maxReviewRounds": 2,
+  "jobConcurrency": 1,
+  "server": {
+    "host": "127.0.0.1",
+    "port": 4317
+  },
+  "agent": {
+    "timeoutMs": 900000,
+    "maxOutputChars": 200000,
+    "maxDiffChars": 40000
+  },
+  "roles": {
+    "planner": {
+      "backend": "opencode",
+      "agent": "plan"
+    },
+    "builder": {
+      "backend": "opencode",
+      "agent": "build"
+    },
+    "reviewers": [
+      {
+        "backend": "opencode",
+        "agent": "plan"
+      }
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "t3-lite",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A lite, local-first multi-agent coding orchestrator",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "start": "node src/cli.ts serve",
+    "serve": "node src/cli.ts serve",
+    "job": "node src/cli.ts run",
+    "demo": "node src/cli.ts demo",
+    "list": "node src/cli.ts list",
+    "show": "node src/cli.ts show",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

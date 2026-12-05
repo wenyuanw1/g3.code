@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+.t3lite/
+data/
+*.log
+.DS_Store
+.env
+.env.*
