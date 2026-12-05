@@ -16,7 +16,7 @@ export const commandBackend: AgentBackend = {
     if (promptMode === "arg") {
       const placeholderIndex = args.findIndex((arg) => arg.includes("{prompt}"));
       if (placeholderIndex === -1) args.push(input.prompt);
-      else args[placeholderIndex] = args[placeholderIndex].replaceAll("{prompt}", input.prompt);
+      else args[placeholderIndex] = args[placeholderIndex].split("{prompt}").join(input.prompt);
     }
 
     const result = await runChild({

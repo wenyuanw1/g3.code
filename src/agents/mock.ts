@@ -16,7 +16,7 @@ export const mockBackend: AgentBackend = {
     let text: string;
     if (input.role === "planner") {
       text = [
-        `Plan for: ${firstLine(input.prompt)}`,
+        `Plan for: ${firstLine(input.goal)}`,
         "",
         `1. Inspect the workspace and confirm the mock demo file target.`,
         `2. Create ${DEFAULT_FILE} with a small, verifiable change.`,

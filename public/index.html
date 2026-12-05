@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>t3-lite · multi-agent coding control plane</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <div class="mark">t3</div>
+        <div>
+          <h1>t3-lite</h1>
+          <p>multi-agent coding control plane</p>
+        </div>
+      </div>
+      <div class="top-status">
+        <span class="live-dot" id="health-dot"></span>
+        <span id="health-text">connecting</span>
+        <span class="version" id="version"></span>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="sidebar">
+        <button id="new-job" class="btn primary block">+ New job</button>
+        <div class="sidebar-title">
+          <h2>Jobs</h2>
+          <span id="job-count">0</span>
+        </div>
+        <div id="job-list" class="job-list"></div>
+        <div class="sidebar-foot" id="config-line">loading config…</div>
+      </aside>
+
+      <section class="content">
+        <div id="empty" class="empty">
+          <div class="empty-mark">⌘</div>
+          <h2>Coordinate a small team of coding agents</h2>
+          <p>
+            One goal. A planner, a builder, and reviewers. They share the workspace
+            and a live transcript until the work is approved.
+          </p>
+          <button id="empty-new" class="btn primary">Start a job</button>
+        </div>
+
+        <section id="composer" class="panel hidden">
+          <div class="panel-head">
+            <div>
+              <h2>New job</h2>
+              <p>Agents work in a real workspace. Use a git repository for the best review.</p>
+            </div>
+            <button id="composer-close" class="ghost" aria-label="Close">×</button>
+          </div>
+          <form id="job-form">
+            <label class="field">
+              <span>Goal</span>
+              <textarea id="goal" rows="4" placeholder="Add a health endpoint with a test and update the README" required></textarea>
+            </label>
+            <div class="grid2">
+              <label class="field">
+                <span>Workspace</span>
+                <input id="workspace" value="." autocomplete="off">
+                <small>Relative to the server or absolute. Must be inside an allowed root.</small>
+              </label>
+              <label class="field">
+                <span>Review rounds</span>
+                <input id="rounds" type="number" min="1" max="10" value="2">
+                <small>Maximum build → review cycles.</small>
+              </label>
+            </div>
+            <label class="check">
+              <input type="checkbox" id="mock">
+              <span>Use mock agents (offline demo: shows the revise loop)</span>
+            </label>
+            <details class="advanced">
+              <summary>Agent overrides</summary>
+              <p class="hint">
+                Leave blank to use <code>t3lite.config.json</code>. The
+                <code>command</code> backend needs a command configured on the server.
+              </p>
+              <div class="roles">
+                <fieldset class="role-row">
+                  <legend>Planner</legend>
+                  <label>Backend
+                    <select data-role="planner" data-field="backend">
+                      <option value="">default</option>
+                      <option value="opencode">opencode</option>
+                      <option value="mock">mock</option>
+                      <option value="command">command</option>
+                    </select>
+                  </label>
+                  <label>Agent
+                    <input data-role="planner" data-field="agent" placeholder="plan">
+                  </label>
+                  <label>Model
+                    <input data-role="planner" data-field="model" placeholder="provider/model">
+                  </label>
+                </fieldset>
+                <fieldset class="role-row">
+                  <legend>Builder</legend>
+                  <label>Backend
+                    <select data-role="builder" data-field="backend">
+                      <option value="">default</option>
+                      <option value="opencode">opencode</option>
+                      <option value="mock">mock</option>
+                      <option value="command">command</option>
+                    </select>
+                  </label>
+                  <label>Agent
+                    <input data-role="builder" data-field="agent" placeholder="build">
+                  </label>
+                  <label>Model
+                    <input data-role="builder" data-field="model" placeholder="provider/model">
+                  </label>
+                </fieldset>
+                <fieldset class="role-row">
+                  <legend>Reviewer</legend>
+                  <label>Backend
+                    <select data-role="reviewer" data-field="backend">
+                      <option value="">default</option>
+                      <option value="opencode">opencode</option>
+                      <option value="mock">mock</option>
+                      <option value="command">command</option>
+                    </select>
+                  </label>
+                  <label>Agent
+                    <input data-role="reviewer" data-field="agent" placeholder="plan">
+                  </label>
+                  <label>Model
+                    <input data-role="reviewer" data-field="model" placeholder="provider/model">
+                  </label>
+                </fieldset>
+              </div>
+            </details>
+            <div class="form-foot">
+              <button type="submit" class="btn primary" id="submit-job">Start job</button>
+              <span id="form-error" class="error"></span>
+            </div>
+          </form>
+        </section>
+
+        <section id="detail" class="hidden">
+          <header class="detail-head">
+            <div class="detail-title">
+              <span id="job-status" class="badge">queued</span>
+              <h2 id="job-goal"></h2>
+            </div>
+            <button id="cancel-job" class="btn danger hidden">Cancel job</button>
+          </header>
+          <div class="meta" id="job-meta"></div>
+          <div class="phase-strip" id="phase-strip"></div>
+          <details id="plan-box" class="plan-box hidden">
+            <summary>Implementation plan</summary>
+            <pre id="job-plan"></pre>
+          </details>
+          <div class="transcript-head">
+            <h3>Agent transcript</h3>
+            <div class="transcript-tools">
+              <span id="live-state" class="live-state">live</span>
+              <label class="check small">
+                <input type="checkbox" id="autoscroll" checked>
+                Autoscroll
+              </label>
+            </div>
+          </div>
+          <div id="timeline" class="timeline" aria-live="polite"></div>
+        </section>
+
+        <section id="blank" class="blank hidden">
+          <p>Select a job from the sidebar or start a new one.</p>
+        </section>
+      </section>
+    </main>
+
+    <div id="toast" class="toast hidden" role="status"></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

@@ -68,6 +68,16 @@ export class Orchestrator {
     return this.controllers.has(jobId);
   }
 
+  cancelAll(): void {
+    for (const controller of this.controllers.values()) {
+      controller.abort(new CancelledError("Server shutting down"));
+    }
+    const pending = this.pending.splice(0);
+    for (const item of pending) {
+      void this.cancelQueued(item);
+    }
+  }
+
   onEvent(jobId: string, listener: EventListener): () => void {
     let set = this.listeners.get(jobId);
     if (!set) {
@@ -231,6 +241,7 @@ export class Orchestrator {
         result = await backend.run({
           role,
           round,
+          goal: job.goal,
           prompt,
           workspace: job.workspace,
           config: roleConfig,
@@ -239,7 +250,7 @@ export class Orchestrator {
           maxOutputChars: this.config.agent.maxOutputChars,
           onEvent: (streamEvent) => {
             const type = `agent.${streamEvent.type}` as JobEventType;
-            emitTracked(type, streamEvent.data, { role, round });
+            emitTracked(type, { ...streamEvent.data, label }, { role, round });
           },
         });
       } catch (error) {
@@ -303,6 +314,7 @@ export class Orchestrator {
         "planner",
       );
       await save({ plan });
+      await emit("job.plan", { plan }, { role: "planner", round: 0 });
 
       let feedback: { summary: string; issues: string[] } | undefined;
       let round = 1;

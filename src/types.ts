@@ -116,6 +116,7 @@ export interface JobSummary {
 export type JobEventType =
   | "job.created"
   | "job.phase"
+  | "job.plan"
   | "job.diff"
   | "job.completed"
   | "job.failed"
@@ -146,6 +147,7 @@ export interface AgentStreamEvent {
 export interface AgentRunInput {
   role: AgentRole;
   round: number;
+  goal: string;
   prompt: string;
   workspace: string;
   config: RoleConfig;
