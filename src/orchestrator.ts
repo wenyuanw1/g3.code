@@ -68,14 +68,12 @@ export class Orchestrator {
     return this.controllers.has(jobId);
   }
 
-  cancelAll(): void {
+  async cancelAll(): Promise<void> {
     for (const controller of this.controllers.values()) {
       controller.abort(new CancelledError("Server shutting down"));
     }
     const pending = this.pending.splice(0);
-    for (const item of pending) {
-      void this.cancelQueued(item);
-    }
+    await Promise.all(pending.map((item) => this.cancelQueued(item)));
   }
 
   onEvent(jobId: string, listener: EventListener): () => void {
@@ -173,6 +171,10 @@ export class Orchestrator {
   private async execute(job: JobRecord, signal: AbortSignal): Promise<JobRecord> {
     let current = job;
     const tracked = new Set<Promise<JobEvent>>();
+
+    const ignoredPaths = [this.config.dataDir];
+    const snapshot = () =>
+      getWorkspaceSnapshot(job.workspace, this.config.agent.maxDiffChars, ignoredPaths);
 
     const emit = async (
       type: JobEventType,
@@ -301,7 +303,7 @@ export class Orchestrator {
     try {
       await setStatus("planning");
 
-      const initial = await getWorkspaceSnapshot(job.workspace, this.config.agent.maxDiffChars);
+      const initial = await snapshot();
       const plan = await runTurn(
         "planner",
         job.roles.planner,
@@ -324,10 +326,7 @@ export class Orchestrator {
         await setStatus("building");
         await save({ rounds: round });
 
-        const beforeBuild = await getWorkspaceSnapshot(
-          job.workspace,
-          this.config.agent.maxDiffChars,
-        );
+        const beforeBuild = await snapshot();
         const transcript = formatTranscript(await this.store.readEvents(job.id));
         const builderText = await runTurn(
           "builder",
@@ -345,10 +344,7 @@ export class Orchestrator {
           "builder",
         );
 
-        const afterBuild = await getWorkspaceSnapshot(
-          job.workspace,
-          this.config.agent.maxDiffChars,
-        );
+        const afterBuild = await snapshot();
         await emit(
           "job.diff",
           {

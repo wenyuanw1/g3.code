@@ -87,20 +87,20 @@ async function serve(flags: ParsedFlags): Promise<number> {
   console.log("  press Ctrl+C to stop");
 
   let closing = false;
-  const shutdown = (signal: string) => {
+  const shutdown = async (signal: string): Promise<void> => {
     if (closing) return;
     closing = true;
     console.log(`\n[t3-lite] ${signal}: cancelling active jobs…`);
-    runtime.orchestrator.cancelAll();
-    void Promise.race([
+    await runtime.orchestrator.cancelAll();
+    await Promise.race([
       runtime.orchestrator.waitForIdle(),
       new Promise((resolve) => setTimeout(resolve, 5_000)),
-    ])
-      .then(() => running.close())
-      .finally(() => process.exit(0));
+    ]);
+    await running.close();
+    process.exit(0);
   };
-  process.on("SIGINT", () => shutdown("SIGINT"));
-  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.on("SIGINT", () => void shutdown("SIGINT"));
+  process.on("SIGTERM", () => void shutdown("SIGTERM"));
 
   await new Promise<void>(() => {});
   return 0;

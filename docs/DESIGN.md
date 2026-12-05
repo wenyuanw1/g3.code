@@ -60,8 +60,11 @@ It should feel like a small T3 Code: agents already installed on the machine do 
 | `src/config.ts` | Config discovery, defaults, validation, safe path resolution. |
 | `src/store.ts` | Durable job records and append-only event logs. |
 | `src/agents/*` | Backend adapters that turn a prompt into text/tool events. |
-| `src/orchestrator.ts` | Role prompts, phase machine, review parsing, cancellation. |
+| `src/orchestrator.ts` | Phase machine, agent turns, parallel reviewers, cancellation. |
 | `src/prompts.ts` | Pure prompt builders so they can be tested and audited. |
+| `src/review.ts` | Structured verdict parser and multi-reviewer consolidation. |
+| `src/workspace.ts` | Bounded git status/diff snapshots for prompts and events. |
+| `src/process.ts` | Shell-free child process runner with timeout and abort. |
 | `src/server.ts` | HTTP API, SSE, static dashboard. |
 | `src/cli.ts` | `serve`, `run`, `demo`, `list`, `show`. |
 | `public/*` | Dependency-free dashboard. |
@@ -137,15 +140,19 @@ An adapter receives:
 ```ts
 {
   role: "planner" | "builder" | "reviewer",
+  round: number,
+  goal: string,
   prompt: string,
   workspace: string,
   config: RoleConfig,
   signal: AbortSignal,
-  onEvent: (event) => void
+  timeoutMs: number,
+  maxOutputChars: number,
+  onEvent: (event: AgentStreamEvent) => void
 }
 ```
 
-and returns `{ text, exitCode, durationMs }`.
+and returns `{ text, exitCode, durationMs, aborted, timedOut, stderr? }`.
 
 Built-ins:
 
@@ -163,10 +170,12 @@ Events are append-only, monotonically sequenced per job, and persisted as `event
 | --- | --- |
 | `job.created` | goal, workspace, config snapshot |
 | `job.phase` | from, to |
+| `job.plan` | planner output |
 | `agent.started` | role, backend, label, round |
-| `agent.output` | role, full text or streamed chunk |
-| `agent.tool` | role, tool name, input/status |
-| `agent.finished` | role, exit code, duration |
+| `agent.output` | role, streamed text chunk |
+| `agent.tool` | role, tool name, title/status |
+| `agent.log` | role, stream, message |
+| `agent.finished` | role, ok, exit code, duration |
 | `review.verdict` | role, decision, summary, issues |
 | `job.diff` | bounded `git status` + `git diff --stat` |
 | `job.completed` | status, summary, rounds used |
@@ -239,10 +248,11 @@ Default `dataDir`:
 
 ## 10. Testing
 
-- Unit: config validation, workspace jail, prompt builders, review parser, OpenCode JSONL parser.
-- Integration: mock-backed orchestrator end to end (plan → build → revise → approve), cancellation, timeout, non-git workspace.
-- HTTP: create/list/get/cancel against an ephemeral server with a temp data dir.
+- Unit: config validation, workspace jail, review parser, and process limits.
+- Integration: mock-backed orchestrator end to end (plan → build → revise → approve), budget exhaustion, and cancellation.
+- HTTP: create/list/get/cancel, SSE transcript to completion, workspace-jail rejection, and error status codes against an ephemeral server.
 - Demo: `npm run demo` uses the mock backend and a throwaway git repo.
+- CI: GitHub Actions runs typecheck, tests, and the demo on Node 24.
 
 ## 11. Implementation phases
 

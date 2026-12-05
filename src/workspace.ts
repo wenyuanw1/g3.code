@@ -44,12 +44,16 @@ async function git(workspace: string, args: string[]): Promise<GitResult> {
 export async function getWorkspaceSnapshot(
   workspace: string,
   maxChars: number,
+  ignoredPaths: string[] = [],
 ): Promise<WorkspaceSnapshot> {
   const inside = await git(workspace, ["rev-parse", "--is-inside-work-tree"]);
   const isGit = inside.ok && inside.stdout.trim() === "true";
+  const ignored = ignoredPaths
+    .map((item) => path.relative(workspace, item))
+    .filter((item) => item !== "" && !item.startsWith("..") && !path.isAbsolute(item));
 
   if (!isGit) {
-    const files = await listFiles(workspace);
+    const files = (await listFiles(workspace)).filter((file) => !isIgnored(file, ignored));
     const summary = [
       "Git repository: no",
       "A git repository is recommended so reviewers can see a reliable diff.",
@@ -86,7 +90,7 @@ export async function getWorkspaceSnapshot(
     "-z",
   ]);
   const untracked = untrackedResult.ok
-    ? untrackedResult.stdout.split("\0").filter(Boolean)
+    ? untrackedResult.stdout.split("\0").filter(Boolean).filter((file) => !isIgnored(file, ignored))
     : [];
 
   const pieces: string[] = [
@@ -137,6 +141,14 @@ async function readTextFile(file: string, maxChars: number): Promise<string | nu
   } catch {
     return null;
   }
+}
+
+function isIgnored(relativeFile: string, ignored: string[]): boolean {
+  const file = relativeFile.split(path.sep).join("/");
+  return ignored.some((item) => {
+    const prefix = item.split(path.sep).join("/");
+    return file === prefix || file.startsWith(`${prefix}/`);
+  });
 }
 
 async function listFiles(root: string, maxFiles = 200): Promise<string[]> {
